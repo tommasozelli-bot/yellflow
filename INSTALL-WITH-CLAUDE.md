@@ -22,7 +22,8 @@ tell them plainly before you start:
 ## How to work
 
 - Talk to the person in their language, in short messages, one step at a time.
-- Say what you are about to do before you do it. Ask before step 5.
+- Say what you are about to do before you do it. Ask and wait for a yes before replacing
+  an older copy (step 4), before step 5, and before reading their history (step 9).
 - Nothing here needs `sudo`. Do not use it.
 - Never try to grant a permission yourself, edit the privacy database, or click "Allow"
   for the person.
@@ -56,7 +57,8 @@ there first).
 ls -t ~/Downloads/Yell\ Flow*.zip 2>/dev/null | head -3
 ```
 
-If nothing shows up, ask the person where they saved it. Do not download the app from
+If nothing shows up, ask the person where they saved it. If there are several, take the
+newest and use its real path in the commands below. Do not download the app from
 anywhere else.
 
 ### 3. Check that it is the file that was sent
@@ -76,8 +78,9 @@ Use `ditto`, not `unzip`: it keeps the signatures and the links inside the app i
 TMP=$(mktemp -d) && ditto -x -k "$HOME/Downloads/Yell Flow (Parakeet).zip" "$TMP" && ls "$TMP/Yell Flow"
 ```
 
-You should see `README.txt` and `Yell Flow.app`. If an older Yell Flow is installed, quit
-it and move it to the Trash first (the person's history and vocabulary live in
+The zip holds one folder, `Yell Flow`, and you should see `README.txt` and `Yell Flow.app`
+in it. If `/Applications/Yell Flow.app` already exists, ask the person before replacing
+it; then quit it and move it to the Trash (their history and vocabulary live in
 `~/Library/Application Support/YellFlow` and are not touched):
 
 ```bash
@@ -150,7 +153,7 @@ each pane for them:
 | Input Monitoring | for the Right ⌥ key | `open "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"` |
 
 They switch **Yell Flow** on in each list. If it is not in a list yet, the **+** button
-adds it from Applications. When all three are on, restart the app once:
+adds it from Applications. After all three are on, restart the app once:
 
 ```bash
 pkill -x YellFlow; sleep 1; open "/Applications/Yell Flow.app"
@@ -185,13 +188,14 @@ Ask the person for the names they dictate most: their own, their company, collea
 clients, products, technical terms, English words they use inside another language. Then
 **append** to the files (never overwrite them):
 
-- names and terms of five letters or more go in `vocabulary.txt`, spelled as they should
-  be written;
+- names and terms go in `vocabulary.txt`, spelled as they should be written (the ones
+  shorter than five letters only help when they sound exactly like what was said);
 - acronyms said letter by letter, and anything that keeps coming out wrong, go in
   `corrections.txt` as `what it writes => what it should write`.
 
-After a few days of use, offer to read `history.json` in the same folder with them, find
-the words that still come out wrong, and add rules for those.
+After a few days of use, offer to look for the words that still come out wrong and add
+rules for those. That means reading `history.json` in the same folder, which holds
+everything they dictated: do it only if they say yes.
 
 ### 10. Optional: start at login
 
