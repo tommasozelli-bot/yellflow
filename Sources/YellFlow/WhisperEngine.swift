@@ -87,10 +87,7 @@ final class WhisperEngine: SpeechEngine {
         if pieces.count == 1 {
             return transcribeWindow(samples: samples, language: lang, vocabulary: vocabulary, gate: true)
         }
-        return pieces
-            .map { transcribeWindow(samples: $0, language: lang, vocabulary: vocabulary, gate: true) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
+        return TextCleanup.join(pieces.map { transcribeWindow(samples: $0, language: lang, vocabulary: vocabulary, gate: true) })
     }
 
     /// Cheap language detection, ~⅓ of a full encoder pass.

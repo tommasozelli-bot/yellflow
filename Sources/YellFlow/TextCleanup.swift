@@ -7,6 +7,26 @@ enum TextCleanup {
     // Standalone filler words (EN + IT), removed only as whole words.
     private static let fillers = ["uh", "uhh", "um", "umm", "uhm", "erm", "eh", "ehm", "mm", "mmm"]
 
+    /// The pieces of one take, in order, as one text. A take is cut at pauses
+    /// and each piece is transcribed alone, so the model closes every piece
+    /// with a full stop even when the sentence goes on: "…sulle cose rotte.
+    /// quindi col multimetro…" (83 of 291 dictations, Nov 2026). When the next
+    /// piece starts in lowercase the model itself heard a sentence going on:
+    /// the stop becomes a comma.
+    static func join(_ pieces: [String]) -> String {
+        var text = ""
+        for piece in pieces {
+            let next = piece.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !next.isEmpty else { continue }
+            if text.hasSuffix("."), !text.hasSuffix(".."), next.first?.isLowercase == true {
+                text.removeLast()
+                text += ","
+            }
+            text += text.isEmpty ? next : " " + next
+        }
+        return text
+    }
+
     static func clean(_ raw: String) -> String {
         var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return text }

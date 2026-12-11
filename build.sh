@@ -8,7 +8,7 @@ set -euo pipefail
 
 APP_NAME="Yell Flow"
 BUNDLE_ID="com.yellflow.app"
-VERSION="2.4"
+VERSION="2.5"
 MIN_OS="13.3"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -54,7 +54,14 @@ lipo -info "$BIN"
 
 echo "▸ 2/6  Fetching model (large-v3-turbo q5_0, ~547 MB)…"
 mkdir -p "$CACHE"
-if [[ ! -f "$MODEL" || "$(stat -f%z "$MODEL")" -lt "$MODEL_MIN_BYTES" ]]; then
+# YELLFLOW_WHISPER=0 builds a Parakeet-only app: ~0.7 GB to send to someone
+# instead of 2.4 GB, and no engine choice in the widget.
+if [[ "${YELLFLOW_WHISPER:-1}" == "0" ]]; then
+    [[ "${YELLFLOW_PARAKEET:-1}" == "0" ]] && { echo "❌ No engine left: YELLFLOW_WHISPER=0 and YELLFLOW_PARAKEET=0" >&2; exit 1; }
+    echo "        skipped (YELLFLOW_WHISPER=0)"
+    MODEL=""
+    export YELLFLOW_COREML=0
+elif [[ ! -f "$MODEL" || "$(stat -f%z "$MODEL")" -lt "$MODEL_MIN_BYTES" ]]; then
     curl -L --fail -o "$MODEL" "$MODEL_URL"
 else
     echo "        cached: $MODEL"
@@ -104,7 +111,7 @@ APP="$STAGE/$APP_NAME.app"
 rm -rf "$STAGE" && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 
 cp "$BIN" "$APP/Contents/MacOS/YellFlow"
-cp "$MODEL" "$APP/Contents/Resources/whisper-model.bin"
+[[ -n "$MODEL" ]] && cp "$MODEL" "$APP/Contents/Resources/whisper-model.bin"
 cp "$VAD" "$APP/Contents/Resources/whisper-vad.bin"
 [[ -n "$COREML_DIR" ]] && cp -R "$COREML_DIR" "$APP/Contents/Resources/whisper-model-encoder.mlmodelc"
 cp -R "$FRAMEWORK_SRC" "$APP/Contents/Frameworks/whisper.framework"
@@ -167,8 +174,13 @@ restore_keychain_list
 trap - EXIT
 
 echo "▸ 6/6  Installing + zipping…"
-rm -rf "/Applications/$APP_NAME.app"
-cp -R "$APP" "/Applications/$APP_NAME.app"
+# YELLFLOW_INSTALL=0 only makes the zip: a build for someone else must not
+# replace the app installed on this Mac. YELLFLOW_ZIP names that zip.
+if [[ "${YELLFLOW_INSTALL:-1}" != "0" ]]; then
+    rm -rf "/Applications/$APP_NAME.app"
+    cp -R "$APP" "/Applications/$APP_NAME.app"
+fi
+ZIP_NAME="${YELLFLOW_ZIP:-$APP_NAME}"
 
 mkdir -p "$DIST"
 # Delivery folder: the app + a README for whoever receives the zip.
@@ -176,14 +188,14 @@ DELIVERY="$STAGE/$APP_NAME"
 rm -rf "$DELIVERY" && mkdir -p "$DELIVERY"
 mv "$APP" "$DELIVERY/$APP_NAME.app"
 cp "$HERE/README.md" "$DELIVERY/README.txt"
-rm -f "$DIST/$APP_NAME.zip"
+rm -f "$DIST/$ZIP_NAME.zip"
 # ditto preserves the framework's symlinks and signatures inside the zip.
-( cd "$STAGE" && ditto -c -k --sequesterRsrc --keepParent "$APP_NAME" "$DIST/$APP_NAME.zip" )
+( cd "$STAGE" && ditto -c -k --sequesterRsrc --keepParent "$APP_NAME" "$DIST/$ZIP_NAME.zip" )
 
 echo ""
 echo "✅ Done."
-echo "   App installed: /Applications/$APP_NAME.app"
-echo "   Shareable zip: $DIST/$APP_NAME.zip  ($(du -h "$DIST/$APP_NAME.zip" | cut -f1))"
+[[ "${YELLFLOW_INSTALL:-1}" != "0" ]] && echo "   App installed: /Applications/$APP_NAME.app"
+echo "   Shareable zip: $DIST/$ZIP_NAME.zip  ($(du -h "$DIST/$ZIP_NAME.zip" | cut -f1))"
 echo ""
 echo "   First launch: right-click the app → Open (unsigned app, one-time)."
 echo "   Then grant Microphone, Accessibility and Input Monitoring when asked."

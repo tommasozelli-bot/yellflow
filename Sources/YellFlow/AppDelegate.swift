@@ -138,16 +138,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Loads the model off the main thread: with the Core ML encoder the very
     /// first launch compiles it (~45 s) and the menu bar must not freeze. The
     /// spinner shows until the engine is ready; hotkey and warm-up follow.
-    /// Parakeet is the default; without its model the app falls back to Whisper.
+    /// Parakeet is the default; an app built with one model only (build.sh,
+    /// YELLFLOW_WHISPER=0 or YELLFLOW_PARAKEET=0) uses the one it has.
     private func loadEngine() {
         var kind = Preferences.engine
-        if kind == .parakeet && parakeetModelPath() == nil {
+        if kind == .parakeet && Self.parakeetModelPath() == nil {
             Log.write("⚠️ Parakeet model not found — using Whisper")
             kind = .whisper
+        } else if kind == .whisper && Self.modelPath() == nil && Self.parakeetModelPath() != nil {
+            Log.write("⚠️ Whisper model not found — using Parakeet")
+            kind = .parakeet
         }
-        guard let path = kind == .parakeet ? parakeetModelPath() : modelPath() else {
+        guard let path = kind == .parakeet ? Self.parakeetModelPath() : Self.modelPath() else {
             showFatal("Model not found",
-                      "whisper-model.bin is missing from the app bundle. Rebuild with build.sh.")
+                      "No speech model in the app bundle. Rebuild with build.sh.")
             return
         }
         setMenuSpinner(true)
@@ -158,7 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let detail: String
                 if kind == .parakeet {
                     let parakeet = try ParakeetEngine(modelPath: path)
-                    (engine, detail) = (parakeet, "backend: \(parakeet.backend)")
+                    (engine, detail) = (parakeet, "backend: \(parakeet.backend), vocabulary in the decoder: \(parakeet.boostsVocabulary ? "yes" : "no")")
                 } else {
                     let whisper = try WhisperEngine(modelPath: path)
                     (engine, detail) = (whisper, "encoder: \(whisper.encoderBackend)")
@@ -206,7 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func modelPath() -> String? {
+    static func modelPath() -> String? {
         if let override = ProcessInfo.processInfo.environment["YELLFLOW_MODEL"], !override.isEmpty {
             return override
         }
@@ -218,7 +222,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Bundled as parakeet-model.gguf; YELLFLOW_PARAKEET_MODEL overrides it, and
     /// a copy downloaded into Application Support/YellFlow/models works too.
-    private func parakeetModelPath() -> String? {
+    static func parakeetModelPath() -> String? {
         if let override = ProcessInfo.processInfo.environment["YELLFLOW_PARAKEET_MODEL"], !override.isEmpty {
             return override
         }
