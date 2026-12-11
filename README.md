@@ -7,6 +7,9 @@ your words get typed wherever your cursor is, in any app. Nothing leaves your Ma
 
 ## Install
 
+If you use Claude, give it [INSTALL-WITH-CLAUDE.md](INSTALL-WITH-CLAUDE.md) and it will do
+these steps with you. By hand:
+
 1. Unzip and drag **Yell Flow.app** into your **Applications** folder.
 2. **First launch:** right-click the app → **Open** → **Open** again.
    (Yell Flow isn't signed by a paid Apple developer account, so macOS asks once.)
