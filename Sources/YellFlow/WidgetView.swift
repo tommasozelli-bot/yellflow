@@ -144,10 +144,11 @@ final class WidgetViewController: NSViewController {
         quitButton.image = symbol("power")
         quitButton.font = .systemFont(ofSize: 13, weight: .medium)
 
-        let stack = NSStackView(views: [
-            titleLabel, hairline(), howtoLabel, langRow, engineRow, permissionRow,
-            hairline(), historyHeader, historyScroll, openAllButton, hairline(), quitButton
-        ])
+        // An app built with one model only (build.sh, YELLFLOW_WHISPER=0) has no choice to offer.
+        let twoEngines = AppDelegate.modelPath() != nil && AppDelegate.parakeetModelPath() != nil
+        let stack = NSStackView(views: [titleLabel, hairline(), howtoLabel, langRow]
+            + (twoEngines ? [engineRow] : [])
+            + [permissionRow, hairline(), historyHeader, historyScroll, openAllButton, hairline(), quitButton])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 12
@@ -160,11 +161,13 @@ final class WidgetViewController: NSViewController {
             stack.topAnchor.constraint(equalTo: view.topAnchor),
             stack.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             langRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -36),
-            engineRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -36),
             historyHeader.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -36),
             historyScroll.widthAnchor.constraint(equalToConstant: 236),
             historyScroll.heightAnchor.constraint(equalToConstant: 220)
         ])
+        if twoEngines {
+            engineRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -36).isActive = true
+        }
 
         applyLanguage()
         refreshHistory()

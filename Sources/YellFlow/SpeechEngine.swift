@@ -144,9 +144,31 @@ enum SpeechGate {
         return norm.isEmpty || phantomPhrases.contains(norm)
     }
 
+    /// The app dictates Italian and English. On a murmur or a noise after the
+    /// last word the models sometimes answer in another language altogether:
+    /// "Привез окей, дай.", "Priestov, mislim česia obi umjeno." (log, Nov 2026).
+    /// Another alphabet is never dictation; Latin letters neither language has
+    /// (č, ř, ő…) only count against a short piece, where there is no sentence
+    /// around them to lose.
+    static func isForeign(_ text: String, speechSeconds: Double) -> Bool {
+        var latinExtended = false
+        for scalar in text.unicodeScalars where scalar.properties.isAlphabetic {
+            switch scalar.value {
+            case 0x0100...0x024F: latinExtended = true
+            case 0x0370...0x1DFF, 0x2C00...0xD7FF: return true // Greek, Cyrillic… CJK, Hangul
+            default: break
+            }
+        }
+        return latinExtended && speechSeconds < 8
+    }
+
     /// The last check on a model's output.
     static func finish(_ text: String, speechSeconds: Double, gate: Bool) -> String {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if gate, isForeign(text, speechSeconds: speechSeconds) {
+            Log.write("dropped foreign-language phantom \"\(text)\" (\(String(format: "%.1f", speechSeconds))s of speech)")
+            return ""
+        }
         if gate, speechSeconds < 1.0, isPhantom(text) {
             Log.write("dropped phantom \"\(text)\" (\(String(format: "%.1f", speechSeconds))s of speech)")
             return ""

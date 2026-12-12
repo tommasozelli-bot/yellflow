@@ -6,6 +6,10 @@ import Foundation
 //   YellFlow                             -> launch the menu-bar widget (packaged app)
 //   YellFlow --model M.bin --wav A.wav   -> offline self-test, no permissions needed
 //                                           (a .gguf model runs Parakeet, a .bin Whisper)
+//   YellFlow --self-check                -> the text rules checked against known cases
+//   YellFlow --model M.bin --wav-dir D   -> every audio file in D (and its subfolders),
+//                                           one "name<TAB>transcript" line each: replays
+//                                           the saved recordings through a new engine
 
 // MARK: - Offline self-test helpers
 
@@ -94,9 +98,39 @@ func runSelfTest(modelPath: String, wavPath: String, language: String, backgroun
     exit(0)
 }
 
+/// Replays a folder of recordings: the measure of a new engine, model or
+/// vocabulary on the user's own voice (see Recordings).
+func runFolder(modelPath: String, folder: String, language: String) -> Never {
+    do {
+        let engine = try makeEngine(modelPath: modelPath)
+        let root = URL(fileURLWithPath: folder)
+        let audio = Set(["m4a", "wav", "mp3", "aiff", "caf"])
+        let files = (FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL } ?? [])
+            .filter { audio.contains($0.pathExtension.lowercased()) }
+            .sorted { $0.path < $1.path }
+        for file in files {
+            guard let samples = try? loadAudioFileAs16kMono(url: file) else { continue }
+            let raw = autoreleasepool { engine.transcribe(samples: samples, language: language, vocabulary: Vocabulary.prompt()) }
+            print("\(file.deletingPathExtension().lastPathComponent)\t\(Corrections.apply(TextCleanup.clean(raw)))")
+        }
+        exit(0)
+    } catch {
+        print("❌ \(error)")
+        exit(1)
+    }
+}
+
 // MARK: - Dispatch
 
 let argv = CommandLine.arguments
+if argv.contains("--self-check") { exit(SelfCheck.run() ? 0 : 1) }
+if let dirIdx = argv.firstIndex(of: "--wav-dir"), dirIdx + 1 < argv.count,
+   let mIdx = argv.firstIndex(of: "--model"), mIdx + 1 < argv.count {
+    var lang = "auto"
+    if let lIdx = argv.firstIndex(of: "--lang"), lIdx + 1 < argv.count { lang = argv[lIdx + 1] }
+    runFolder(modelPath: argv[mIdx + 1], folder: argv[dirIdx + 1], language: lang)
+}
 if let wavIdx = argv.firstIndex(of: "--wav"), wavIdx + 1 < argv.count {
     var model = ""
     if let mIdx = argv.firstIndex(of: "--model"), mIdx + 1 < argv.count { model = argv[mIdx + 1] }

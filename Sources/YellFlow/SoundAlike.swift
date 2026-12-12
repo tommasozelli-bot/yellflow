@@ -118,11 +118,13 @@ enum SoundAlike {
 
     /// How a word sounds to an Italian ear, roughly: no accents, no silent h,
     /// English spellings folded (y→i, w→u, k→c, ph→f, ee→i, oo→u, ow→o),
-    /// doubled letters collapsed, spaces and punctuation gone.
+    /// doubled letters collapsed, spaces and punctuation gone. W and V are one
+    /// sound: an Italian says "Watt" as "vat", and the model writes what it
+    /// hears ("Mobile Vatt", six times in six weeks of dictations).
     static func phonetic(_ text: String) -> [Character] {
         var s = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
         for (from, to) in [("ph", "f"), ("ck", "c"), ("ee", "i"), ("ea", "i"), ("oo", "u"), ("ow", "o"),
-                           ("k", "c"), ("q", "c"), ("w", "u"), ("y", "i"), ("j", "i"), ("x", "cs"), ("h", "")] {
+                           ("k", "c"), ("q", "c"), ("w", "u"), ("v", "u"), ("y", "i"), ("j", "i"), ("x", "cs"), ("h", "")] {
             s = s.replacingOccurrences(of: from, with: to)
         }
         var out: [Character] = []

@@ -12,7 +12,7 @@
 set -euo pipefail
 
 REPO="https://github.com/handy-computer/transcribe.cpp"
-COMMIT="5700f127e38dd53c4735ea23ef743b4b538eacd4" # 27/10/2026, transcribe.cpp 0.4.x
+COMMIT="fcdf11ce393741db1bf7a84c9d3b6d74c6684866" # 07/12/2026, transcribe.cpp 0.6.0 (Parakeet takes the vocabulary: phrase boosting)
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="$HERE/transcribe"

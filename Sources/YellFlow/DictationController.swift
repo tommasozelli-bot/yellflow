@@ -44,7 +44,7 @@ final class DictationController {
 
         /// The text so far, pieces in order, cleaned and corrected.
         var text: String {
-            let raw = (0..<chunkCount).compactMap { texts[$0] }.filter { !$0.isEmpty }.joined(separator: " ")
+            let raw = TextCleanup.join((0..<chunkCount).compactMap { texts[$0] })
             // TextCleanup tidies the edges; Corrections then guarantees the spelling
             // of recurring names/jargon (proper nouns, pull request…) from corrections.txt.
             return Corrections.apply(TextCleanup.clean(raw))
@@ -277,9 +277,14 @@ final class DictationController {
         }
         onStateChange?(.transcribing)
 
-        // Keep the audio so a misheard word can be replayed with new settings.
+        // Keep the audio so a misheard word can be replayed with new settings:
+        // the last take as a WAV, every take compressed next to its history entry.
         let audio = wholeTake
-        DispatchQueue.global(qos: .utility).async { WavWriter.write(samples: audio, to: Self.lastRecordingURL) }
+        let (recordingId, recordingDate) = (take.historyId, take.startedAt)
+        DispatchQueue.global(qos: .utility).async {
+            WavWriter.write(samples: audio, to: Self.lastRecordingURL)
+            Recordings.save(samples: audio, id: recordingId, date: recordingDate)
+        }
 
         // The tail goes last; the serial queue then runs the join after every piece.
         enqueueChunk(pending)
